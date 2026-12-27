@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HomeCloud</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>☁️ HomeCloud</h1>
+    <p id="message"></p>
+
+    <section id="auth" hidden>
+      <h2 id="authTitle"></h2>
+      <input id="username" placeholder="Emri i përdoruesit" autocomplete="username">
+      <input id="password" type="password" placeholder="Fjalëkalimi" autocomplete="current-password">
+      <button id="authButton"></button>
+    </section>
+
+    <section id="manager" hidden>
+      <div class="bar">
+        <button id="up">⬅ Mbrapa</button>
+        <button id="newFolder">+ Folder</button>
+        <label class="button">⬆ Ngarko<input id="upload" type="file" multiple hidden></label>
+        <a class="button" href="gallery.html">🖼 Galeria</a>
+        <a class="button" href="panel.html">📊 Paneli</a>
+        <a class="button" id="usersLink" href="users.html" hidden>👥 Përdoruesit</a>
+        <button id="logout">Dil</button>
+      </div>
+      <p id="location"></p>
+      <ul id="list"></ul>
+    </section>
+  </main>
+  <script src="app.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
