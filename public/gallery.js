@@ -27,7 +27,7 @@ async function load() {
   ({ items, albums } = await api('/api/media'));
   const selected = $('filter').value || 'all';
   $('filter').replaceChildren(
-    new Option('Të gjitha', 'all'),
+    new Option('All', 'all'),
     new Option('⭐ Favorites', 'fav'),
     ...albums.map((a) => new Option(`📁 ${a.name}`, a.id)),
   );
@@ -58,7 +58,7 @@ function render() {
     tile.onclick = () => { index = i; show(); $('viewer').showModal(); };
     return tile;
   }));
-  if (!shown.length) $('grid').textContent = 'Nuk ka foto ose video.';
+  if (!shown.length) $('grid').textContent = 'No photos or videos.';
 }
 
 function show() {
@@ -75,7 +75,7 @@ function buttons() {
   const item = shown[index];
   $('favorite').textContent = item.favorite ? '⭐' : '☆';
   $('albumSelect').replaceChildren(
-    new Option('Albumet…', ''),
+    new Option('Albums…', ''),
     ...albums.map((a) => new Option(`${item.albums.includes(a.id) ? '✓ ' : ''}${a.name}`, a.id)),
   );
 }
@@ -109,14 +109,14 @@ $('albumSelect').onchange = () => run(async () => {
 });
 
 $('newAlbum').onclick = () => run(async () => {
-  const name = prompt('Emri i albumit:');
+  const name = prompt('Album name:');
   if (!name) return;
   await api('/api/albums', { name });
   await load();
 });
 
 $('deleteAlbum').onclick = () => run(async () => {
-  if (!confirm('Të fshihet albumi? Fotot nuk fshihen.')) return;
+  if (!confirm('Delete this album? Photos will not be deleted.')) return;
   await api('/api/albums/delete', { id: $('filter').value });
   $('filter').value = 'all';
   await load();

@@ -10,8 +10,8 @@ Compression=lzma2
 SolidCompression=yes
 
 [Tasks]
-Name: "autostart"; Description: "Nise HomeCloud automatikisht me Windows"
-Name: "desktopicon"; Description: "Krijo ikonë në Desktop"
+Name: "autostart"; Description: "Start HomeCloud automatically with Windows"
+Name: "desktopicon"; Description: "Create a desktop icon"
 
 [Files]
 Source: "..\build\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
@@ -22,4 +22,4 @@ Name: "{userdesktop}\HomeCloud"; Filename: "{app}\start.cmd"; WorkingDir: "{app}
 Name: "{userstartup}\HomeCloud"; Filename: "{app}\node.exe"; Parameters: "src\server.js"; WorkingDir: "{app}"; Flags: runminimized; Tasks: autostart
 
 [Run]
-Filename: "{app}\start.cmd"; Description: "Nise HomeCloud"; Flags: postinstall shellexec nowait
+Filename: "{app}\start.cmd"; Description: "Start HomeCloud"; Flags: postinstall shellexec nowait

@@ -24,16 +24,16 @@ sharp.cache(false);
 async function media(req, relPath) {
   const full = safePath(req.user.root, relPath);
   const type = typeOf(full);
-  if (!type) throw fail(400, 'Lloj i pambështetur');
+  if (!type) throw fail(400, 'Unsupported type');
   const stat = await fsp.stat(full).catch(() => null);
-  if (!stat?.isFile()) throw fail(404, 'Skedari nuk u gjet');
+  if (!stat?.isFile()) throw fail(404, 'File not found');
   return { full, type, stat };
 }
 
 function ownAlbum(req, id) {
   const album = db.prepare('SELECT id FROM albums WHERE id = ? AND user_id = ?')
     .get(Number(id), req.user.id);
-  if (!album) throw fail(404, 'Albumi nuk u gjet');
+  if (!album) throw fail(404, 'Album not found');
   return album.id;
 }
 
@@ -120,7 +120,7 @@ export function galleryRoutes(app) {
 
   app.post('/api/albums', write, async (req) => {
     const name = String(req.body.name || '').trim();
-    if (!name || name.length > 100) throw fail(400, 'Emër i pavlefshëm');
+    if (!name || name.length > 100) throw fail(400, 'Invalid name');
     db.prepare('INSERT INTO albums (name, user_id) VALUES (?, ?)').run(name, req.user.id);
     return { ok: true };
   });

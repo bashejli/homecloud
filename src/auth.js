@@ -29,8 +29,8 @@ async function verify(password, stored) {
 }
 
 function checkNew(username, password) {
-  if (typeof username !== 'string' || username.trim().length < 3) throw fail(400, 'Emri: të paktën 3 shkronja');
-  if (typeof password !== 'string' || password.length < 8) throw fail(400, 'Fjalëkalimi: të paktën 8 karaktere');
+  if (typeof username !== 'string' || username.trim().length < 3) throw fail(400, 'Username: at least 3 characters');
+  if (typeof password !== 'string' || password.length < 8) throw fail(400, 'Password: at least 8 characters');
 }
 
 function startSession(reply, userId) {
@@ -53,23 +53,23 @@ function currentUser(req) {
 
 export async function requireAuth(req) {
   const user = currentUser(req);
-  if (!user) throw fail(401, 'Duhet të hysh në llogari');
+  if (!user) throw fail(401, 'Please sign in');
   req.user = { ...user, root: rootOf(user.folder) };
 }
 
 export async function requireWrite(req) {
   await requireAuth(req);
-  if (!req.user.can_write) throw fail(403, 'Nuk ke leje për ndryshime');
+  if (!req.user.can_write) throw fail(403, 'You do not have permission to make changes');
 }
 
 export async function requireDelete(req) {
   await requireAuth(req);
-  if (!req.user.can_delete) throw fail(403, 'Nuk ke leje për fshirje');
+  if (!req.user.can_delete) throw fail(403, 'You do not have permission to delete');
 }
 
 async function requireAdmin(req) {
   await requireAuth(req);
-  if (req.user.role !== 'admin') throw fail(403, 'Vetëm për adminin');
+  if (req.user.role !== 'admin') throw fail(403, 'Admins only');
 }
 
 export function authRoutes(app) {
@@ -83,11 +83,11 @@ export function authRoutes(app) {
   });
 
   app.post('/api/setup', async (req, reply) => {
-    if (!isLocal(req.ip)) throw fail(403, 'Llogaria e parë krijohet vetëm nga PC-ja');
+    if (!isLocal(req.ip)) throw fail(403, 'The first account can only be created on the PC');
     const { username, password } = req.body || {};
     checkNew(username, password);
     const hashed = await hash(password);
-    if (hasUsers()) throw fail(409, 'Llogaria ekziston');
+    if (hasUsers()) throw fail(409, 'Account already exists');
     const result = db.prepare('INSERT INTO users (username, password, role) VALUES (?, ?, ?)')
       .run(username.trim(), hashed, 'admin');
     startSession(reply, result.lastInsertRowid);
@@ -97,13 +97,13 @@ export function authRoutes(app) {
   app.post('/api/login', async (req, reply) => {
     const now = Date.now();
     const a = attempts.get(req.ip);
-    if (a && a.count >= 5 && now < a.until) throw fail(429, 'Shumë tentativa, provo pas 5 minutash');
+    if (a && a.count >= 5 && now < a.until) throw fail(429, 'Too many attempts, try again in 5 minutes');
     const { username, password } = req.body || {};
     const user = db.prepare('SELECT * FROM users WHERE username = ?').get(String(username || '').trim());
     if (!user || !(await verify(String(password || ''), user.password))) {
       const count = a && now < a.until ? a.count + 1 : 1;
       attempts.set(req.ip, { count, until: now + 5 * 60 * 1000 });
-      throw fail(401, 'Emër ose fjalëkalim i gabuar');
+      throw fail(401, 'Wrong username or password');
     }
     attempts.delete(req.ip);
     startSession(reply, user.id);
@@ -128,7 +128,7 @@ export function authRoutes(app) {
     checkNew(username, password);
     const hashed = await hash(password);
     if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username.trim())) {
-      throw fail(409, 'Ky emër ekziston');
+      throw fail(409, 'This username is taken');
     }
     const folder = crypto.randomUUID();
     fs.mkdirSync(rootOf(folder), { recursive: true });
@@ -147,7 +147,7 @@ export function authRoutes(app) {
   app.post('/api/users/delete', admin, async (req) => {
     const user = db.prepare("SELECT id, folder FROM users WHERE id = ? AND role != 'admin'")
       .get(Number(req.body.id));
-    if (!user) throw fail(404, 'Përdoruesi nuk u gjet');
+    if (!user) throw fail(404, 'User not found');
     forgetPaths(rootOf(user.folder));
     db.prepare('DELETE FROM albums WHERE user_id = ?').run(user.id);
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);

@@ -20,7 +20,7 @@ await app.register(fastifyStatic, { root: path.join(here, '..', 'public') });
 app.setErrorHandler((error, req, reply) => {
   const code = error.statusCode || 500;
   if (code >= 500) console.error(error);
-  reply.code(code).send({ error: code >= 500 ? 'Gabim në server' : error.message });
+  reply.code(code).send({ error: code >= 500 ? 'Server error' : error.message });
 });
 
 shareRoutes(app);
@@ -31,10 +31,10 @@ galleryRoutes(app);
 
 await app.listen({ port: PORT, host: '0.0.0.0' });
 
-console.log(`\nHomeCloud po punon. Skedarët: ${FILES_DIR}`);
-console.log(`Në këtë PC:  http://localhost:${PORT}`);
+console.log(`\nHomeCloud is running. Files: ${FILES_DIR}`);
+console.log(`On this PC:  http://localhost:${PORT}`);
 for (const list of Object.values(os.networkInterfaces())) {
   for (const n of list) {
-    if (n.family === 'IPv4' && !n.internal) console.log(`Nga telefoni: http://${n.address}:${PORT}`);
+    if (n.family === 'IPv4' && !n.internal) console.log(`On your phone: http://${n.address}:${PORT}`);
   }
 }

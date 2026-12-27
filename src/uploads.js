@@ -14,7 +14,7 @@ function info(root, data) {
   const dir = safePath(root, data.path);
   const name = safeName(data.name);
   const size = Number(data.size);
-  if (!Number.isSafeInteger(size) || size < 0) throw fail(400, 'Madhësi e pavlefshme');
+  if (!Number.isSafeInteger(size) || size < 0) throw fail(400, 'Invalid size');
   const id = crypto.createHash('sha256')
     .update(JSON.stringify([dir, name, size, Number(data.modified)]))
     .digest('hex');
@@ -58,13 +58,13 @@ export function uploadRoutes(app) {
   app.put('/api/uploads', { preHandler: requireWrite, bodyLimit: CHUNK }, async (req) => {
     const { dir, name, size, temp } = info(req.user.root, req.query);
     const chunk = req.body;
-    if (!Buffer.isBuffer(chunk) || !chunk.length) throw fail(400, 'Pjesë bosh');
-    if (busy.has(temp)) throw fail(409, 'Ky skedar po ngarkohet tashmë');
+    if (!Buffer.isBuffer(chunk) || !chunk.length) throw fail(400, 'Empty chunk');
+    if (busy.has(temp)) throw fail(409, 'This file is already uploading');
     busy.add(temp);
     try {
       const offset = await sizeOf(temp);
-      if (offset !== Number(req.query.offset)) throw fail(409, 'Pozicion i gabuar');
-      if (offset + chunk.length > size) throw fail(400, 'Skedari ka ndryshuar');
+      if (offset !== Number(req.query.offset)) throw fail(409, 'Wrong position');
+      if (offset + chunk.length > size) throw fail(400, 'The file has changed');
       await fsp.appendFile(temp, chunk);
       const next = offset + chunk.length;
       if (next === size) await fsp.rename(temp, freeName(dir, name));

@@ -22,23 +22,23 @@ function row(share) {
   const li = document.createElement('li');
   const name = document.createElement('span');
   name.className = 'name';
-  let expiry = 'pa afat';
+  let expiry = 'no expiry';
   if (share.expires) {
     expiry = share.expires < Date.now()
-      ? 'ka skaduar'
-      : `deri më ${new Date(share.expires).toLocaleDateString('sq-AL')}`;
+      ? 'expired'
+      : `until ${new Date(share.expires).toLocaleDateString('en-GB')}`;
   }
   name.textContent = `${share.locked ? '🔒' : '🔗'} ${share.name} (${expiry})`;
 
   const actions = document.createElement('div');
   actions.className = 'actions';
   const copy = document.createElement('button');
-  copy.textContent = 'Linku';
-  copy.onclick = () => prompt('Kopjo linkun:', `${location.origin}/s/${share.id}`);
+  copy.textContent = 'Link';
+  copy.onclick = () => prompt('Copy the link:', `${location.origin}/s/${share.id}`);
   const revoke = document.createElement('button');
-  revoke.textContent = 'Anulo';
+  revoke.textContent = 'Revoke';
   revoke.onclick = () => run(async () => {
-    if (!confirm('Të anulohet linku?')) return;
+    if (!confirm('Revoke this link?')) return;
     await api('/api/shares/delete', { id: share.id });
     await load();
   });
@@ -50,16 +50,16 @@ function row(share) {
 async function load() {
   const { shares, server } = await api('/api/panel');
   $('list').replaceChildren(...shares.map(row));
-  if (!shares.length) $('list').textContent = 'Nuk ke linqe.';
+  if (!shares.length) $('list').textContent = 'You have no links.';
   $('server').hidden = !server;
   if (!server) return;
   $('status').textContent = [
-    '🟢 Serveri po punon',
-    `HomeCloud përdor: ${gb(server.used)}`,
-    `Disku: ${gb(server.free)} të lira nga ${gb(server.total)}`,
-    `Përdorues: ${server.users}`,
-    `Aktivë (5 minutat e fundit): ${server.active.join(', ')}`,
-    `Ndezur prej: ${Math.floor(server.uptime / 3600)} orë ${Math.floor((server.uptime % 3600) / 60)} min`,
+    '🟢 Server is running',
+    `HomeCloud uses: ${gb(server.used)}`,
+    `Disk: ${gb(server.free)} free of ${gb(server.total)}`,
+    `Users: ${server.users}`,
+    `Active (last 5 minutes): ${server.active.join(', ')}`,
+    `Uptime: ${Math.floor(server.uptime / 3600)} h ${Math.floor((server.uptime % 3600) / 60)} min`,
   ].join('\n');
 }
 

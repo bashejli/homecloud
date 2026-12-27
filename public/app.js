@@ -11,7 +11,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function request(url, options) {
   const res = await fetch(url, options);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error || 'Gabim'), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Error'), { status: res.status });
   return data;
 }
 
@@ -31,9 +31,9 @@ async function start() {
   $('auth').hidden = !!s.user;
   $('manager').hidden = !s.user;
   if (s.user) return load();
-  $('authTitle').textContent = setup ? 'Krijo llogarinë' : 'Hyr';
-  $('authButton').textContent = setup ? 'Krijo' : 'Hyr';
-  if (setup && !s.local) say('Krijo llogarinë së pari nga PC-ja (http://localhost:3000)');
+  $('authTitle').textContent = setup ? 'Create account' : 'Sign in';
+  $('authButton').textContent = setup ? 'Create' : 'Sign in';
+  if (setup && !s.local) say('First create the account on the PC (http://localhost:3000)');
 }
 
 function button(text, action) {
@@ -47,16 +47,16 @@ async function load() {
   const { items } = await api(`/api/files?path=${encodeURIComponent(current)}`);
   $('location').textContent = '/' + current;
   $('list').replaceChildren(...items.map(row));
-  if (!items.length) $('list').textContent = 'Folderi është bosh.';
+  if (!items.length) $('list').textContent = 'This folder is empty.';
 }
 
 async function share(path) {
-  const days = prompt('Sa ditë vlen linku? (0 = pa afat)', '7');
+  const days = prompt('How many days is the link valid? (0 = forever)', '7');
   if (days === null) return;
-  const password = prompt('Fjalëkalimi (bosh = pa fjalëkalim):', '');
+  const password = prompt('Password (empty = no password):', '');
   if (password === null) return;
   const { url } = await api('/api/shares', { path, days, password });
-  prompt('Kopjo linkun:', location.origin + url);
+  prompt('Copy the link:', location.origin + url);
 }
 
 function row(item) {
@@ -72,7 +72,7 @@ function row(item) {
   });
 
   const transfer = (copy) => async () => {
-    const to = prompt('Folderi i destinacionit (bosh = kryesori):', current);
+    const to = prompt('Destination folder (empty = main folder):', current);
     if (to === null) return;
     await api('/api/transfer', { from: path, to, copy });
     await load();
@@ -80,18 +80,18 @@ function row(item) {
 
   const actions = document.createElement('div');
   actions.className = 'actions';
-  if (!item.folder) actions.append(button('Ndaj', () => share(path)));
+  if (!item.folder) actions.append(button('Share', () => share(path)));
   actions.append(
-    button('Riemërto', async () => {
-      const newName = prompt('Emri i ri:', item.name);
+    button('Rename', async () => {
+      const newName = prompt('New name:', item.name);
       if (!newName) return;
       await api('/api/rename', { path, name: newName });
       await load();
     }),
-    button('Kopjo', transfer(true)),
-    button('Zhvendos', transfer(false)),
-    button('Fshi', async () => {
-      if (!confirm(`Të fshihet përgjithmonë "${item.name}"?`)) return;
+    button('Copy', transfer(true)),
+    button('Move', transfer(false)),
+    button('Delete', async () => {
+      if (!confirm(`Delete permanently "${item.name}"?`)) return;
       await api('/api/delete', { path });
       await load();
     }),
@@ -121,7 +121,7 @@ async function send(file, folder) {
     } catch (e) {
       const retry = !e.status || e.status === 409 || e.status >= 500;
       if (!retry || ++failures > 60) throw e;
-      say(`${file.name}: lidhja u ndërpre, po provoj sërish...`);
+      say(`${file.name}: connection lost, retrying...`);
       await wait(Math.min(failures * 2, 15) * 1000);
     }
   }
@@ -148,7 +148,7 @@ $('upload').onchange = (e) => {
 };
 
 $('newFolder').onclick = () => run(async () => {
-  const name = prompt('Emri i folderit:');
+  const name = prompt('Folder name:');
   if (!name) return;
   await api('/api/folder', { path: current, name });
   await load();

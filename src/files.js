@@ -9,21 +9,21 @@ const fail = (code, message) => Object.assign(new Error(message), { statusCode: 
 export function safePath(root, rel = '') {
   const full = path.resolve(root, '.' + path.sep + rel);
   const r = path.relative(root, full);
-  if (r === '..' || r.startsWith('..' + path.sep) || path.isAbsolute(r)) throw fail(400, 'Rrugë e palejuar');
+  if (r === '..' || r.startsWith('..' + path.sep) || path.isAbsolute(r)) throw fail(400, 'Path not allowed');
   return full;
 }
 
 export function safeName(name) {
   if (typeof name !== 'string' || !/^[^<>:"/\\|?*\x00-\x1f]{1,200}$/.test(name)
     || /[. ]$/.test(name) || name.endsWith('.hcpart')) {
-    throw fail(400, 'Emër i pavlefshëm');
+    throw fail(400, 'Invalid name');
   }
   return name;
 }
 
 function notRoot(root, rel) {
   const full = safePath(root, rel);
-  if (path.relative(root, full) === '') throw fail(400, 'Veprim i palejuar');
+  if (path.relative(root, full) === '') throw fail(400, 'Action not allowed');
   return full;
 }
 
@@ -54,7 +54,7 @@ export function fileRoutes(app) {
 
   app.post('/api/folder', write, async (req) => {
     const target = path.join(safePath(req.user.root, req.body.path), safeName(req.body.name));
-    if (fs.existsSync(target)) throw fail(409, 'Ekziston tashmë');
+    if (fs.existsSync(target)) throw fail(409, 'Already exists');
     await fsp.mkdir(target);
     return { ok: true };
   });
@@ -62,7 +62,7 @@ export function fileRoutes(app) {
   app.get('/api/download', read, async (req, reply) => {
     const full = safePath(req.user.root, req.query.path);
     const stat = await fsp.stat(full);
-    if (!stat.isFile()) throw fail(400, 'Nuk është skedar');
+    if (!stat.isFile()) throw fail(400, 'Not a file');
     reply.header('Content-Type', 'application/octet-stream');
     reply.header('Content-Length', stat.size);
     reply.header('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(path.basename(full))}`);
@@ -72,7 +72,7 @@ export function fileRoutes(app) {
   app.post('/api/rename', write, async (req) => {
     const from = notRoot(req.user.root, req.body.path);
     const to = path.join(path.dirname(from), safeName(req.body.name));
-    if (fs.existsSync(to)) throw fail(409, 'Ekziston tashmë');
+    if (fs.existsSync(to)) throw fail(409, 'Already exists');
     await fsp.rename(from, to);
     movePaths(from, to);
     return { ok: true };
@@ -83,7 +83,7 @@ export function fileRoutes(app) {
     const folder = safePath(req.user.root, req.body.to);
     const inside = path.relative(from, folder);
     if (inside === '' || (!inside.startsWith('..') && !path.isAbsolute(inside))) {
-      throw fail(400, 'Folderi nuk vendoset brenda vetes');
+      throw fail(400, 'A folder cannot be placed inside itself');
     }
     const to = freeName(folder, path.basename(from));
     if (req.body.copy) {

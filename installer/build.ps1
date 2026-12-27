@@ -14,11 +14,11 @@ if (Test-Path $nodeLicense) { Copy-Item $nodeLicense build\NODE-LICENSE.txt }
 
 Push-Location build
 npm ci --omit=dev
-if ($LASTEXITCODE -ne 0) { throw 'npm ci deshtoi' }
+if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
 Pop-Location
 
 $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $iscc) { throw 'Inno Setup nuk u gjet' }
+if (-not $iscc) { throw 'Inno Setup was not found' }
 & $iscc.FullName installer\homecloud.iss
-if ($LASTEXITCODE -ne 0) { throw 'Ndertimi deshtoi' }
-Write-Host 'Gati: dist\HomeCloud-Setup.exe'
+if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+Write-Host 'Done: dist\HomeCloud-Setup.exe'

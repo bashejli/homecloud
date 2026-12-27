@@ -25,7 +25,7 @@ function row(user) {
 
   const actions = document.createElement('div');
   actions.className = 'actions';
-  for (const [key, text] of [['can_write', 'Ndryshon'], ['can_delete', 'Fshin']]) {
+  for (const [key, text] of [['can_write', 'Can edit'], ['can_delete', 'Can delete']]) {
     const label = document.createElement('label');
     const box = document.createElement('input');
     box.type = 'checkbox';
@@ -39,9 +39,9 @@ function row(user) {
   }
 
   const remove = document.createElement('button');
-  remove.textContent = 'Hiq';
+  remove.textContent = 'Remove';
   remove.onclick = () => run(async () => {
-    if (!confirm(`Të hiqet "${user.username}"? Skedarët mbeten në disk.`)) return;
+    if (!confirm(`Remove "${user.username}"? Files stay on the disk.`)) return;
     await api('/api/users/delete', { id: user.id });
     await load();
   });

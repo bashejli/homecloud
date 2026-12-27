@@ -46,20 +46,20 @@ async function findShare(token) {
 
 function page(reply, code, body) {
   reply.code(code).type('text/html; charset=utf-8').header('Cache-Control', 'no-store');
-  return reply.send(`<!doctype html><html lang="sq"><head><meta charset="utf-8">
+  return reply.send(`<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>HomeCloud</title><link rel="stylesheet" href="/style.css"></head>
     <body><main><h1>☁️ HomeCloud</h1>${body}</main></body></html>`);
 }
 
-const gone = (reply) => page(reply, 404, '<p>Ky link nuk ekziston ose ka skaduar.</p>');
+const gone = (reply) => page(reply, 404, '<p>This link does not exist or has expired.</p>');
 
 function form(reply, share, code = 200, error = '') {
   const input = share.password
-    ? '<input type="password" name="password" placeholder="Fjalëkalimi" required> ' : '';
+    ? '<input type="password" name="password" placeholder="Password" required> ' : '';
   return page(reply, code, `<p>${escape(path.basename(share.full))}
     (${(share.stat.size / 1048576).toFixed(2)} MB)</p><p id="message">${error}</p>
-    <form method="post">${input}<button>⬇ Shkarko</button></form>`);
+    <form method="post">${input}<button>⬇ Download</button></form>`);
 }
 
 async function diskUsage(dir) {
@@ -80,9 +80,9 @@ export function shareRoutes(app) {
   app.post('/api/shares', { preHandler: requireWrite }, async (req) => {
     const full = safePath(req.user.root, req.body.path);
     const stat = await fsp.stat(full);
-    if (!stat.isFile()) throw fail(400, 'Mund të ndahen vetëm skedarë');
+    if (!stat.isFile()) throw fail(400, 'Only files can be shared');
     const days = Number(req.body.days) || 0;
-    if (days < 0 || days > 365) throw fail(400, 'Afati: 0 deri në 365 ditë');
+    if (days < 0 || days > 365) throw fail(400, 'Expiry: 0 to 365 days');
     const password = String(req.body.password || '');
     const id = crypto.randomBytes(24).toString('base64url');
     db.prepare('INSERT INTO shares VALUES (?, ?, ?, ?, ?)').run(
@@ -139,11 +139,11 @@ export function shareRoutes(app) {
         const key = `${req.ip}:${share.id}`;
         const a = attempts.get(key);
         const active = a && Date.now() < a.until;
-        if (active && a.count >= 5) return form(reply, share, 429, 'Provo pas 5 minutash');
+        if (active && a.count >= 5) return form(reply, share, 429, 'Try again in 5 minutes');
         const given = String(req.body?.password || '');
         if (await hash(given, share.password.split(':')[0]) !== share.password) {
           attempts.set(key, { count: active ? a.count + 1 : 1, until: Date.now() + 5 * 60 * 1000 });
-          return form(reply, share, 401, 'Fjalëkalim i gabuar');
+          return form(reply, share, 401, 'Wrong password');
         }
         attempts.delete(key);
       }

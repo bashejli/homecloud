@@ -1,20 +1,20 @@
 # HomeCloud
 
-Kthe kompjuterin tënd Windows në cloud personal. Open source, licencë MIT.
+Turn your Windows computer into a personal cloud. Open source, MIT license.
 
-## Veçoritë
-- File manager dhe upload me rifillim
-- Galeri me albume dhe favorites
-- Disa përdorues me hapësirë private
-- Linqe ndarjeje me fjalëkalim dhe afat
-- Panel i serverit
+## Features
+- File manager and resumable uploads
+- Gallery with albums and favorites
+- Multiple users with private storage
+- Share links with password and expiry
+- Server dashboard
 
-## Instalimi
-Shkarko `HomeCloud-Setup.exe` nga Releases, instaloje dhe krijo llogarinë.
+## Installation
+Download `HomeCloud-Setup.exe` from Releases, install it and create your account.
 
-## Zhvillimi
+## Development
     npm install
     npm start
 
-## Qasja nga jashtë shtëpisë
-Instalo Tailscale dhe ekzekuto `tailscale serve --bg 3000`.
+## Remote access
+Install Tailscale and run `tailscale serve --bg 3000`.
