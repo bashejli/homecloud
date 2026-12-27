@@ -49,7 +49,7 @@ function page(reply, code, body) {
   return reply.send(`<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>HomeCloud</title><link rel="stylesheet" href="/style.css"></head>
-    <body><main><h1>☁️ HomeCloud</h1>${body}</main></body></html>`);
+    <body><main><h1><img src="/logo.svg" alt="" width="36" height="36" style="vertical-align:middle"> HomeCloud</h1>${body}</main></body></html>`);
 }
 
 const gone = (reply) => page(reply, 404, '<p>This link does not exist or has expired.</p>');

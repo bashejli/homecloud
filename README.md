@@ -1,6 +1,8 @@
 <div align="center">
 
-# ☁️ HomeCloud
+<img src="public/logo.svg" width="96" alt="HomeCloud logo">
+
+# HomeCloud
 
 **Turn your Windows PC into your own private cloud.**
 Free, open source, no subscriptions. Your files stay on your own disk.
