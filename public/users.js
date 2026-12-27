@@ -16,6 +16,13 @@ async function run(action) {
   catch (e) { $('message').textContent = e.message; }
 }
 
+function button(text, action) {
+  const b = document.createElement('button');
+  b.textContent = text;
+  b.onclick = () => run(action);
+  return b;
+}
+
 function row(user) {
   const li = document.createElement('li');
   const name = document.createElement('span');
@@ -38,14 +45,19 @@ function row(user) {
     actions.append(label);
   }
 
-  const remove = document.createElement('button');
-  remove.textContent = 'Remove';
-  remove.onclick = () => run(async () => {
-    if (!confirm(`Remove "${user.username}"? Files stay on the disk.`)) return;
-    await api('/api/users/delete', { id: user.id });
-    await load();
-  });
-  actions.append(remove);
+  actions.append(
+    button('New password', async () => {
+      const password = prompt(`New password for "${user.username}" (8+ characters):`);
+      if (!password) return;
+      await api('/api/users/password', { id: user.id, password });
+      alert('Password changed.');
+    }),
+    button('Remove', async () => {
+      if (!confirm(`Remove "${user.username}"? Files stay on the disk.`)) return;
+      await api('/api/users/delete', { id: user.id });
+      await load();
+    }),
+  );
   li.append(actions);
   return li;
 }

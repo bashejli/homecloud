@@ -3,11 +3,13 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
+import archiver from 'archiver';
 import { db } from './db.js';
-import { DATA_DIR, FILES_DIR } from './config.js';
+import { DATA_DIR, FILES_DIR, SHARED_DIR } from './config.js';
 import { requireAuth, requireWrite } from './auth.js';
 import { safePath } from './files.js';
 import { rel } from './library.js';
+import { MOUNT } from './mounts.js';
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS shares (
@@ -25,9 +27,27 @@ const seen = new Map();
 const attempts = new Map();
 const fail = (code, message) => Object.assign(new Error(message), { statusCode: code });
 const escape = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const attachment = (name) => `attachment; filename*=UTF-8''${encodeURIComponent(name)}`;
 
 async function hash(password, salt = crypto.randomBytes(16).toString('hex')) {
   return `${salt}:${(await scrypt(password, salt, 64)).toString('hex')}`;
+}
+
+function sendZip(reply, filename, items) {
+  const archive = archiver('zip', { zlib: { level: 0 } });
+  archive.on('error', (e) => { console.error(e); archive.destroy(); });
+  for (const { full, stat } of items) {
+    const name = path.basename(full);
+    if (stat.isDirectory()) {
+      archive.glob('**/*', { cwd: full, dot: true, ignore: ['**/*.hcpart'] }, { prefix: name });
+    } else {
+      archive.file(full, { name });
+    }
+  }
+  archive.finalize();
+  reply.header('Content-Type', 'application/zip');
+  reply.header('Content-Disposition', attachment(filename));
+  return reply.send(archive);
 }
 
 async function findShare(token) {
@@ -39,9 +59,10 @@ async function findShare(token) {
   const root = share.folder ? path.join(DATA_DIR, 'users', share.folder) : FILES_DIR;
   const full = path.resolve(FILES_DIR, share.path);
   const inside = path.relative(root, full);
-  if (inside.startsWith('..') || path.isAbsolute(inside)) return null;
+  const within = (r) => r && !r.startsWith('..') && !path.isAbsolute(r);
+  if (!within(inside) && !within(path.relative(SHARED_DIR, full))) return null;
   const stat = await fsp.stat(full).catch(() => null);
-  return stat?.isFile() ? { ...share, full, stat } : null;
+  return stat?.isFile() || stat?.isDirectory() ? { ...share, full, stat } : null;
 }
 
 function page(reply, code, body) {
@@ -49,17 +70,20 @@ function page(reply, code, body) {
   return reply.send(`<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>HomeCloud</title><link rel="stylesheet" href="/style.css"></head>
-    <body><main><h1><img src="/logo.svg" alt="" width="36" height="36" style="vertical-align:middle"> HomeCloud</h1>${body}</main></body></html>`);
+    <body><main><h1><img src="/logo.svg" alt="" width="36" height="36"> HomeCloud</h1>
+    ${body}</main></body></html>`);
 }
 
 const gone = (reply) => page(reply, 404, '<p>This link does not exist or has expired.</p>');
 
 function form(reply, share, code = 200, error = '') {
+  const folder = share.stat.isDirectory();
+  const detail = folder ? 'folder' : `${(share.stat.size / 1048576).toFixed(2)} MB`;
   const input = share.password
     ? '<input type="password" name="password" placeholder="Password" required> ' : '';
-  return page(reply, code, `<p>${escape(path.basename(share.full))}
-    (${(share.stat.size / 1048576).toFixed(2)} MB)</p><p id="message">${error}</p>
-    <form method="post">${input}<button>⬇ Download</button></form>`);
+  return page(reply, code, `<p>${escape(path.basename(share.full))} (${detail})</p>
+    <p id="message">${error}</p>
+    <form method="post">${input}<button>⬇ Download${folder ? ' folder (.zip)' : ''}</button></form>`);
 }
 
 async function diskUsage(dir) {
@@ -79,8 +103,9 @@ export function shareRoutes(app) {
 
   app.post('/api/shares', { preHandler: requireWrite }, async (req) => {
     const full = safePath(req.user.root, req.body.path);
-    const stat = await fsp.stat(full);
-    if (!stat.isFile()) throw fail(400, 'Only files can be shared');
+    if (MOUNT.test(String(req.body.path).split('/')[0])) throw fail(400, 'Only the owner can share this');
+    if (!path.relative(req.user.root, full) || full === path.resolve(SHARED_DIR)) throw fail(400, 'Action not allowed');
+    await fsp.stat(full);
     const days = Number(req.body.days) || 0;
     if (days < 0 || days > 365) throw fail(400, 'Expiry: 0 to 365 days');
     const password = String(req.body.password || '');
@@ -127,6 +152,19 @@ export function shareRoutes(app) {
     scope.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' },
       (req, body, done) => done(null, Object.fromEntries(new URLSearchParams(body))));
 
+    scope.post('/api/zip', { preHandler: requireAuth }, async (req, reply) => {
+      let paths;
+      try { paths = JSON.parse(req.body.paths); } catch { paths = null; }
+      if (!Array.isArray(paths) || !paths.length) throw fail(400, 'Nothing selected');
+      const items = [];
+      for (const p of paths) {
+        const full = safePath(req.user.root, String(p));
+        if (!path.relative(req.user.root, full)) throw fail(400, 'Action not allowed');
+        items.push({ full, stat: await fsp.stat(full) });
+      }
+      return sendZip(reply, 'HomeCloud.zip', items);
+    });
+
     scope.get('/s/:token', async (req, reply) => {
       const share = await findShare(req.params.token);
       return share ? form(reply, share) : gone(reply);
@@ -147,10 +185,11 @@ export function shareRoutes(app) {
         }
         attempts.delete(key);
       }
+      const name = path.basename(share.full);
+      if (share.stat.isDirectory()) return sendZip(reply, `${name}.zip`, [share]);
       reply.header('Content-Type', 'application/octet-stream');
       reply.header('Content-Length', share.stat.size);
-      reply.header('Content-Disposition',
-        `attachment; filename*=UTF-8''${encodeURIComponent(path.basename(share.full))}`);
+      reply.header('Content-Disposition', attachment(name));
       return reply.send(fs.createReadStream(share.full));
     });
   });

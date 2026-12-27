@@ -10,6 +10,8 @@ import { fileRoutes } from './files.js';
 import { uploadRoutes } from './uploads.js';
 import { galleryRoutes } from './gallery.js';
 import { shareRoutes } from './shares.js';
+import { accountRoutes } from './account.js';
+import { mountRoutes } from './mounts.js';
 
 const app = Fastify({ trustProxy: 'loopback' });
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -25,6 +27,8 @@ app.setErrorHandler((error, req, reply) => {
 
 shareRoutes(app);
 authRoutes(app);
+accountRoutes(app);
+mountRoutes(app);
 fileRoutes(app);
 uploadRoutes(app);
 galleryRoutes(app);

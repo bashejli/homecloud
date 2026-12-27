@@ -7,31 +7,69 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <h1><img src="/logo.svg" alt="" width="36" height="36" style="vertical-align:middle"> HomeCloud</h1>
-    <p id="message"></p>
+  <div id="message"></div>
 
-    <section id="auth" hidden>
-      <h2 id="authTitle"></h2>
-      <input id="username" placeholder="Username" autocomplete="username">
-      <input id="password" type="password" placeholder="Password" autocomplete="current-password">
-      <button id="authButton"></button>
-    </section>
+  <section id="auth" hidden>
+    <img src="/logo.svg" alt="" width="64" height="64">
+    <h2 id="authTitle"></h2>
+    <input id="username" placeholder="Username" autocomplete="username">
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="authButton"></button>
+    <a href="recover.html">Forgot password?</a>
+  </section>
 
-    <section id="manager" hidden>
-      <div class="bar">
-        <button id="up">⬅ Back</button>
-        <button id="newFolder">+ Folder</button>
-        <label class="button">⬆ Upload<input id="upload" type="file" multiple hidden></label>
-        <a class="button" href="gallery.html">🖼 Gallery</a>
-        <a class="button" href="panel.html">📊 Dashboard</a>
-        <a class="button" id="usersLink" href="users.html" hidden>👥 Users</a>
+  <div id="manager" hidden>
+    <header class="top">
+      <button id="menu" aria-label="Folders">☰</button>
+      <a class="brand" href="#"><img src="/logo.svg" alt="" width="32" height="32"> HomeCloud</a>
+      <nav>
+        <a href="gallery.html">🖼 <span>Gallery</span></a>
+        <a href="panel.html">📊 <span>Dashboard</span></a>
+        <a id="usersLink" href="users.html" hidden>👥 <span>Users</span></a>
         <button id="logout">Sign out</button>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <aside id="sidebar">
+        <div class="side-head">
+          <b>Folders</b>
+          <button id="treeAdd" title="New folder">+</button>
+        </div>
+        <div id="tree"></div>
+      </aside>
+
+      <main class="content">
+        <div class="toolbar">
+          <nav id="location"></nav>
+          <div class="tools">
+            <button id="newFolder">+ New folder</button>
+            <label class="button primary">⬆ Upload<input id="upload" type="file" multiple hidden></label>
+          </div>
+        </div>
+        <div class="box">
+          <div class="box-head">
+            <input id="selectAll" type="checkbox" title="Select all">
+            <span id="count"></span>
+            <div id="selection" class="tools"></div>
+          </div>
+          <div id="files"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="modal">
+    <form method="dialog">
+      <h3 id="modalTitle"></h3>
+      <div id="modalFields"></div>
+      <div class="modal-actions">
+        <button value="ok" id="modalOk" class="primary"></button>
+        <button value="cancel" formnovalidate>Cancel</button>
       </div>
-      <p id="location"></p>
-      <ul id="list"></ul>
-    </section>
-  </main>
+    </form>
+  </dialog>
+
   <script src="app.js"></script>
   <script src="admin.js"></script>
 </body>

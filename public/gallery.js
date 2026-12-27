@@ -46,14 +46,19 @@ function render() {
     const tile = document.createElement('button');
     tile.className = 'tile';
     tile.title = item.name;
+    tile.style.position = 'relative';
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.src = url('/api/thumb', item);
+    img.alt = item.name;
+    img.onerror = () => img.replaceWith(item.video ? '🎬' : '🖼');
+    tile.append(img);
     if (item.video) {
-      tile.textContent = '▶';
-    } else {
-      const img = document.createElement('img');
-      img.loading = 'lazy';
-      img.src = url('/api/thumb', item);
-      img.alt = item.name;
-      tile.append(img);
+      const badge = document.createElement('span');
+      badge.textContent = '▶';
+      badge.style.cssText = 'position:absolute;right:6px;bottom:6px;font-size:14px;' +
+        'background:#0009;color:#fff;border-radius:99px;padding:2px 8px';
+      tile.append(badge);
     }
     tile.onclick = () => { index = i; show(); $('viewer').showModal(); };
     return tile;

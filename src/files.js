@@ -2,11 +2,23 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { requireAuth, requireWrite, requireDelete } from './auth.js';
+import { SHARED_DIR } from './config.js';
+import { mount, incoming, MOUNT } from './mounts.js';
 import { movePaths, forgetPaths } from './library.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { statusCode: code });
 
 export function safePath(root, rel = '') {
+  const parts = String(rel).split(/[\\/]+/).filter((p) => p && p !== '.');
+  const mounted = mount(root, parts[0]);
+  if (mounted) {
+    root = mounted.base;
+    rel = parts.slice(1).join('/');
+  }
+  if (parts[0]?.toLowerCase() === 'everyone') {
+    root = SHARED_DIR;
+    rel = parts.slice(1).join('/');
+  }
   const full = path.resolve(root, '.' + path.sep + rel);
   const r = path.relative(root, full);
   if (r === '..' || r.startsWith('..' + path.sep) || path.isAbsolute(r)) throw fail(400, 'Path not allowed');
@@ -15,7 +27,7 @@ export function safePath(root, rel = '') {
 
 export function safeName(name) {
   if (typeof name !== 'string' || !/^[^<>:"/\\|?*\x00-\x1f]{1,200}$/.test(name)
-    || /[. ]$/.test(name) || name.endsWith('.hcpart')) {
+    || /[. ]$/.test(name) || name.endsWith('.hcpart') || name.toLowerCase() === 'everyone' || MOUNT.test(name)) {
     throw fail(400, 'Invalid name');
   }
   return name;
@@ -23,7 +35,8 @@ export function safeName(name) {
 
 function notRoot(root, rel) {
   const full = safePath(root, rel);
-  if (path.relative(root, full) === '') throw fail(400, 'Action not allowed');
+  if (path.relative(root, full) === '' || full === path.resolve(SHARED_DIR)
+    || full === mount(root, String(rel).split(/[\\/]+/).filter((p) => p && p !== '.')[0])?.base) throw fail(400, 'Action not allowed');
   return full;
 }
 
@@ -49,6 +62,10 @@ export function fileRoutes(app) {
       items.push({ name: e.name, folder: e.isDirectory(), size: stat.size, modified: stat.mtimeMs });
     }
     items.sort((a, b) => b.folder - a.folder || a.name.localeCompare(b.name));
+    if (dir === path.resolve(req.user.root)) {
+      items.unshift({ name: 'Everyone', folder: true, size: 0, modified: 0 });
+      items.splice(1, 0, ...incoming(req.user.id));
+    }
     return { items };
   });
 

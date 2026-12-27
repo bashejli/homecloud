@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reset password | HomeCloud</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>🔑 Reset password</h1>
+    <p><b>Admin:</b> open this page on the PC, at http://localhost:3000/recover.html</p>
+    <p><b>Other users:</b> ask your admin to set a new password.</p>
+    <p id="message"></p>
+    <div class="bar">
+      <input id="password" type="password" placeholder="New admin password" autocomplete="new-password">
+      <button id="recover">Reset</button>
+    </div>
+    <p><a href="/">⬅ Sign in</a></p>
+  </main>
+  <script src="recover.js"></script>
+</body>
+</html>

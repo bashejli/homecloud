@@ -18,145 +18,152 @@ Free, open source, no subscriptions. Your files stay on your own disk.
 - [Features](#-features)
 - [How it works](#-how-it-works)
 - [Installation](#-installation)
-- [Connect your phone at home](#-connect-your-phone-at-home)
-- [Access from anywhere with Tailscale](#-access-from-anywhere-with-tailscale)
-- [Public share links](#-public-share-links-optional)
-- [Your data and backups](#-your-data-and-backups)
+- [Connect your phone](#-connect-your-phone-at-home)
+- [Access from anywhere](#-access-from-anywhere-with-tailscale)
+- [Sharing](#-sharing)
+- [Users and passwords](#-users-and-passwords)
+- [Data and backups](#-data-and-backups)
 - [Troubleshooting](#-troubleshooting)
 - [Development](#-development)
 
 ## ✨ Features
-- **File manager:** upload, download, rename, copy, move, delete, folders
-- **Resumable uploads:** if the connection drops, the upload continues where it stopped
-- **Gallery:** photos and videos, albums and favorites
-- **Multiple users:** private storage for each person, edit and delete permissions
-- **Share links:** single files, with optional password and expiry date
-- **Dashboard:** disk space, active users, server uptime
+
+**Files**
+- Folder tree, breadcrumbs, light and dark mode, works on phones
+- Upload (button or drag and drop), download, rename, move, copy, delete
+- Resumable uploads that retry when the connection drops
+- Select many items: download as ZIP, move, copy, delete
+
+**Gallery**
+- Photos and videos with thumbnails, including iPhone HEIC photos
+- Albums and favorites
+
+**Sharing**
+- **Everyone** folder, visible to all users
+- Share a folder with a specific person (view or edit)
+- Public links for files and folders, with password and expiry
+
+**Administration**
+- Multiple users with private storage and edit/delete permissions
+- Change and reset passwords
+- Dashboard: disk space, active users, uptime
+- Runs in the background with a tray icon
 
 ## 🧠 How it works
 
-HomeCloud is a small web server that runs on your PC. Your phone, tablet or laptop opens it in a browser. No phone app is needed for HomeCloud itself.
+HomeCloud is a small web server on your PC. Other devices open it in a browser.
 
 ```mermaid
 flowchart LR
-  Phone[📱 Phone browser] -->|Home Wi-Fi| PC[💻 Your PC running HomeCloud]
-  Away[📱 Phone away from home] -->|Tailscale, encrypted| PC
+  Home[📱 Phone at home] -->|Wi-Fi| PC[💻 Your PC with HomeCloud]
+  Away[📱 Phone away] -->|Tailscale, encrypted| PC
   PC --> Disk[(💾 Your disk)]
 ```
 
-- Files are **not** uploaded to any HomeCloud company or server.
-- The website only presents the project and offers the download.
-- Your PC must be **on and awake**.
+Your files are not uploaded to any HomeCloud server. Your PC must be on and awake.
 
 ## 💿 Installation
-1. Click **Download for Windows** above.
-2. Run `HomeCloud-Setup.exe`. Windows may warn you because the installer is not signed. Choose **More info → Run anyway** only if you downloaded it from this repository.
-3. Choose whether HomeCloud should **start automatically with Windows**.
-4. HomeCloud opens at `http://localhost:3000`.
-5. Create the first account. It becomes the **admin** and can only be created on the PC itself.
+1. Click **Download for Windows** above and run `HomeCloud-Setup.exe`.
+2. The installer is not signed, so Windows may warn you. Choose **More info → Run anyway** only if you downloaded it from this repository.
+3. Choose whether HomeCloud should start with Windows.
+4. Create the first account on the PC. It becomes the **admin**.
 
-> Keep the minimized HomeCloud window open. Closing it stops the server.
-> There is no password reset yet, so keep your password safe.
+HomeCloud runs as an icon near the clock (it may be hidden under `^`). Right-click it to open HomeCloud, see phone addresses, open the files folder or exit.
 
 ## 📱 Connect your phone at home
-1. Connect the phone to the **same Wi-Fi** as the PC.
-2. Open the minimized HomeCloud window on the PC.
-3. Find the line `On your phone: http://192.168.x.x:3000`.
-4. Type that address into your phone's browser and sign in.
+1. Connect the phone to the same Wi-Fi as the PC.
+2. Right-click the tray icon and choose **Phone addresses**.
+3. Type the `http://192.168.x.x:3000` address into your phone's browser.
 
-If Windows Firewall asks, allow access on **Private networks** only. Never forward port 3000 on your router.
+Allow access on **Private networks** only. Never forward port 3000 on your router. The local Wi-Fi connection is not encrypted, so use it only on networks you trust.
 
 ## 🌍 Access from anywhere with Tailscale
 
-[Tailscale](https://tailscale.com) creates a private, encrypted network between your own devices. You do not need a domain or router settings. The Personal plan is free for non-commercial use.
+[Tailscale](https://tailscale.com) connects your own devices privately. No domain or router changes are needed. The Personal plan is free for non-commercial use.
 
-### Step 1: Install on the PC
-Open **PowerShell** and run:
+**1. Install on the PC** and sign in from the tray icon:
 
 ```powershell
 winget install --id Tailscale.Tailscale
 ```
 
-Open **Tailscale** from the Start menu. Click its icon near the clock (it may be hidden under `^`), choose **Log in** and sign in, for example with Google.
-
-### Step 2: Check the connection
-Open a **new PowerShell as Administrator**:
-
-```powershell
-& "C:\Program Files\Tailscale\tailscale.exe" status
-```
-
-You should see your PC name and an address starting with `100.`
-
-### Step 3: Turn on Serve
-Make sure HomeCloud is running, then run:
+**2. Turn on Serve** in PowerShell as Administrator, with HomeCloud running:
 
 ```powershell
 & "C:\Program Files\Tailscale\tailscale.exe" serve --bg 3000
 ```
 
-The first time, you may get a link. Open it, keep **HTTPS certificates** checked, leave **Funnel** unchecked and confirm. If the command does not finish on its own, run it again.
+The first time, open the link it shows, keep **HTTPS certificates** checked, leave **Funnel** unchecked and confirm. Run the command again if needed. HTTPS certificates publish your device and network names in a public log.
 
-> HTTPS certificates publish your device and network names in a public log. Avoid personal information in your PC name.
+**3. On the phone**, install Tailscale, sign in with the same account, turn it on and open your `https://your-pc.your-network.ts.net` address.
 
-You will get your private address, similar to:
+To turn it off:
 
-```
-https://your-pc.your-network.ts.net/
-```
-
-### Step 4: Set up the phone
-1. Install **Tailscale** from the Play Store or App Store.
-2. Sign in with the **same account** as on the PC.
-3. Turn Tailscale **on**.
-4. Open your `https://...ts.net` address. It now works on mobile data too.
-
-### Turn it off
 ```powershell
 & "C:\Program Files\Tailscale\tailscale.exe" serve --https=443 off
 ```
 
-## 🔗 Public share links (optional)
+## 🔗 Sharing
 
-With **Serve**, only your own Tailscale devices can open HomeCloud. To let other people open a share link, you can use **Funnel** (a beta feature with bandwidth limits):
+| Method | Who can see it | How |
+|---|---|---|
+| Everyone folder | All users | Put files inside **Everyone** |
+| Share with a person | Only that user | **👥** next to your folder |
+| Share link | Anyone who has the link and can reach your HomeCloud | **🔗** next to a file or folder |
+
+- In **Everyone**, users with delete permission can also delete other people's files.
+- Folders shared with a person do not appear in their Gallery yet.
+- Folder links download as a ZIP file.
+
+**Links for people without Tailscale** need Funnel (beta, with bandwidth limits):
 
 ```powershell
 & "C:\Program Files\Tailscale\tailscale.exe" funnel --bg 3000
 ```
 
-> ⚠️ Funnel makes your **whole HomeCloud**, including the sign-in page, reachable from the internet. Use strong passwords.
+> ⚠️ Funnel exposes your whole HomeCloud, including the sign-in page, to the internet. Use strong passwords.
 
-Create the share link while using the `ts.net` address, so the link contains it. To go private again:
+To go private again:
 
 ```powershell
 & "C:\Program Files\Tailscale\tailscale.exe" funnel reset
 & "C:\Program Files\Tailscale\tailscale.exe" serve --bg 3000
 ```
 
-## 💾 Your data and backups
-Everything is stored in `C:\Users\<your name>\HomeCloud`:
+## 👥 Users and passwords
+- The admin adds users under **Users** and controls **Can edit** and **Can delete**.
+- Change your password under **Dashboard**.
+- The admin can set a new password for any user.
+- Forgot the admin password? On the PC, open `http://localhost:3000/recover.html`.
+
+## 💾 Data and backups
+Everything is in `C:\Users\<your name>\HomeCloud`:
 
 | Item | Contents |
 |---|---|
 | `files` | The admin's files |
-| `users` | Files of other users |
-| `homecloud.db` | Accounts, albums, share links |
+| `users` | Other users' files |
+| `shared` | The Everyone folder |
+| `homecloud.db` | Accounts, albums, sharing |
+| `thumbs` | Cached previews |
+| `server.log` | Latest server log |
 
-Back up this whole folder while HomeCloud is stopped. Anyone with access to the PC itself can open these files.
+To back up, choose **Exit** from the tray icon and copy the whole folder. Removing a user keeps their files on disk. Deleting a file is permanent. Anyone with access to the PC can read these files.
 
 ## 🛠 Troubleshooting
 
 | Problem | Solution |
 |---|---|
-| `502` error on the `ts.net` address | HomeCloud is not running. Start it. |
-| `tailscale` is not recognized | Use the full path shown above, or open a new PowerShell. |
-| `unexpected state: NoState` | Wait a minute, check that you are logged in, or restart the PC. |
-| Phone cannot connect on Wi-Fi | Use the same network and allow HomeCloud through the firewall. |
+| `502` on the `ts.net` address | Start HomeCloud on the PC. |
+| `tailscale` is not recognized | Use the full path shown above. |
+| `unexpected state: NoState` | Check you are logged in, then restart the PC. |
+| Phone cannot connect on Wi-Fi | Use the same network and check the firewall. |
 | Upload stopped after closing the browser | Select the same file again. It resumes. |
-| Some iPhone photos or videos do not show | HEIC and some HEVC files are not supported in the gallery yet. |
+| Some videos do not play | The browser may not support the format. Download the file. |
+| HomeCloud stops immediately | Check `server.log`. Another program may use port 3000. |
 
 ## 👩‍💻 Development
-Requires Node.js 24 or newer.
+Requires Windows and Node.js 24 or newer.
 
 ```bash
 git clone https://github.com/bashejli/homecloud.git
@@ -171,7 +178,5 @@ To build the installer, install [Inno Setup](https://jrsoftware.org/isinfo.php) 
 powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 
-Contributions are welcome through issues and pull requests.
-
 ## 📄 License
-[MIT](LICENSE)
+HomeCloud's code is [MIT](LICENSE). The installer also includes Node.js and FFmpeg, which have their own licenses. The bundled FFmpeg build is licensed under the GPL.

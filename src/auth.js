@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import { db } from './db.js';
 import { DATA_DIR, FILES_DIR } from './config.js';
 import { forgetPaths } from './library.js';
+import { checkEdit } from './mounts.js';
 
 const scrypt = promisify(crypto.scrypt);
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -60,11 +61,13 @@ export async function requireAuth(req) {
 export async function requireWrite(req) {
   await requireAuth(req);
   if (!req.user.can_write) throw fail(403, 'You do not have permission to make changes');
+  checkEdit(req);
 }
 
 export async function requireDelete(req) {
   await requireAuth(req);
   if (!req.user.can_delete) throw fail(403, 'You do not have permission to delete');
+  checkEdit(req);
 }
 
 async function requireAdmin(req) {
@@ -151,6 +154,8 @@ export function authRoutes(app) {
     forgetPaths(rootOf(user.folder));
     db.prepare('DELETE FROM albums WHERE user_id = ?').run(user.id);
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
+    db.prepare('DELETE FROM shares WHERE user_id = ?').run(user.id);
+    db.prepare('DELETE FROM folder_shares WHERE user_id = ? OR owner_id = ?').run(user.id, user.id);
     db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
     return { ok: true };
   });

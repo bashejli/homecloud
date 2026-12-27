@@ -4,7 +4,7 @@ import { FILES_DIR } from './config.js';
 
 export const rel = (full) => path.relative(FILES_DIR, full).split(path.sep).join('/');
 
-const TABLES = ['favorites', 'album_items', 'shares'];
+const TABLES = ['favorites', 'album_items', 'shares', 'folder_shares'];
 
 function matching(table, base) {
   return db.prepare(`SELECT DISTINCT path FROM ${table}`).all()
