@@ -3,7 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="HomeCloud">
   <title>HomeCloud</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -24,6 +28,7 @@
       <a class="brand" href="#"><img src="/logo.svg" alt="" width="32" height="32"> HomeCloud</a>
       <nav>
         <a href="gallery.html">🖼 <span>Gallery</span></a>
+        <a href="trash.html">🗑 <span>Bin</span></a>
         <a href="panel.html">📊 <span>Dashboard</span></a>
         <a id="usersLink" href="users.html" hidden>👥 <span>Users</span></a>
         <button id="logout">Sign out</button>
@@ -72,5 +77,7 @@
 
   <script src="app.js"></script>
   <script src="admin.js"></script>
+  <script src="background.js"></script>
+  <script src="features.js"></script>
 </body>
 </html>

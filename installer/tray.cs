@@ -10,7 +10,6 @@ static class HomeCloudTray
 {
     const string Url = "http://localhost:3000";
     static readonly object Gate = new object();
-    static readonly StringBuilder Addresses = new StringBuilder();
     static volatile bool ready;
 
     [STAThread]
@@ -49,7 +48,6 @@ static class HomeCloudTray
             {
                 log.WriteLine(e.Data);
                 if (e.Data.StartsWith("HomeCloud is running")) ready = true;
-                if (e.Data.StartsWith("On your phone:")) Addresses.AppendLine(e.Data);
             }
         };
         node.OutputDataReceived += read;
@@ -58,15 +56,15 @@ static class HomeCloudTray
         node.BeginOutputReadLine();
         node.BeginErrorReadLine();
 
-        var icon = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), Text = "HomeCloud", Visible = true };
+        var icon = new NotifyIcon
+        {
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath),
+            Text = "HomeCloud",
+            Visible = true
+        };
         var menu = new ContextMenuStrip();
         menu.Items.Add("Open HomeCloud", null, (s, e) => Process.Start(Url));
-        menu.Items.Add("Phone addresses", null, (s, e) =>
-        {
-            string text;
-            lock (Gate) text = Addresses.ToString();
-            MessageBox.Show(text.Length > 0 ? text : "No network address found.", "HomeCloud");
-        });
+        menu.Items.Add("Connect phone (QR code)", null, (s, e) => Process.Start(Url + "/qr.html"));
         menu.Items.Add("Open files folder", null, (s, e) => Process.Start(data));
         menu.Items.Add("Exit", null, (s, e) => Application.Exit());
         icon.ContextMenuStrip = menu;

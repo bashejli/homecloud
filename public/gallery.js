@@ -4,7 +4,8 @@ let albums = [];
 let shown = [];
 let index = 0;
 
-const url = (base, item) => `${base}?path=${encodeURIComponent(item.path)}`;
+const url = (base, item) =>
+  `${base}?path=${encodeURIComponent(item.path)}&v=${Math.round(item.modified)}`;
 
 async function api(address, body) {
   const res = await fetch(address, body && {
@@ -49,6 +50,7 @@ function render() {
     tile.style.position = 'relative';
     const img = document.createElement('img');
     img.loading = 'lazy';
+    img.decoding = 'async';
     img.src = url('/api/thumb', item);
     img.alt = item.name;
     img.onerror = () => img.replaceWith(item.video ? '🎬' : '🖼');
@@ -69,11 +71,22 @@ function render() {
 function show() {
   const item = shown[index];
   const element = document.createElement(item.video ? 'video' : 'img');
-  element.src = url('/api/media/file', item);
-  if (item.video) { element.controls = true; element.playsInline = true; }
+  if (item.video) {
+    element.controls = true;
+    element.playsInline = true;
+    element.preload = 'auto';
+    element.poster = url('/api/thumb', item);
+  } else {
+    element.alt = 'Loading…';
+  }
+  element.src = url('/api/view', item);
   $('stage').replaceChildren(element);
   $('download').href = url('/api/download', item);
   buttons();
+
+  // Load the next photo in advance
+  const next = shown[(index + 1) % shown.length];
+  if (next !== item && !next.video) new Image().src = url('/api/view', next);
 }
 
 function buttons() {

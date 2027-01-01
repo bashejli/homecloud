@@ -12,6 +12,8 @@ import { galleryRoutes } from './gallery.js';
 import { shareRoutes } from './shares.js';
 import { accountRoutes } from './account.js';
 import { mountRoutes } from './mounts.js';
+import { previewRoutes } from './previews.js';
+import { extraRoutes } from './extras.js';
 
 const app = Fastify({ trustProxy: 'loopback' });
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -25,6 +27,7 @@ app.setErrorHandler((error, req, reply) => {
   reply.code(code).send({ error: code >= 500 ? 'Server error' : error.message });
 });
 
+previewRoutes(app);
 shareRoutes(app);
 authRoutes(app);
 accountRoutes(app);
@@ -32,6 +35,7 @@ mountRoutes(app);
 fileRoutes(app);
 uploadRoutes(app);
 galleryRoutes(app);
+extraRoutes(app);
 
 await app.listen({ port: PORT, host: '0.0.0.0' });
 

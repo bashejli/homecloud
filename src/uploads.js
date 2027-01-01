@@ -1,6 +1,9 @@
+import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { DATA_DIR } from './config.js';
 import { requireWrite } from './auth.js';
 import { safePath, safeName, freeName } from './files.js';
@@ -72,5 +75,36 @@ export function uploadRoutes(app) {
     } finally {
       busy.delete(temp);
     }
+  });
+
+  // Whole file in one request, used by Background Fetch
+  app.register(async (scope) => {
+    scope.addContentTypeParser('application/x-homecloud-stream',
+      (req, payload, done) => done(null, payload));
+
+    scope.put('/api/bg-upload', { preHandler: requireWrite }, async (req) => {
+      const { dir, name, size } = info(req.user.root, req.query);
+      if (size === 0) {
+        await fsp.writeFile(freeName(dir, name), '', { flag: 'wx' });
+        return { ok: true };
+      }
+      if (!req.body?.pipe) throw fail(400, 'Empty upload');
+      const temp = path.join(dir, `${crypto.randomUUID()}.hcpart`);
+      let received = 0;
+      const count = new Transform({
+        transform(chunk, encoding, callback) {
+          received += chunk.length;
+          callback(received > size ? fail(400, 'The file has changed') : null, chunk);
+        },
+      });
+      try {
+        await pipeline(req.body, count, fs.createWriteStream(temp));
+        if (received !== size) throw fail(400, 'Incomplete upload');
+        await fsp.rename(temp, freeName(dir, name));
+      } finally {
+        await fsp.rm(temp, { force: true });
+      }
+      return { ok: true };
+    });
   });
 }
